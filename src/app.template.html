@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>اكتبلي — تحويل الكلام لكتابة</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="اكتبلي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1216">
+
+
+<style>
+  :root{
+    --bg:#0e1216; --card:#161d24; --card2:#1c242c; --line:#28323c;
+    --text:#e9eef3; --muted:#93a2b0; --accent:#f0b429; --accent2:#ffd166;
+    --ok:#3fb27f; --bad:#e0574f; --radius:18px;
+    --font: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+  body{padding:0 0 88px; min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:14px 14px 0}
+  header{display:flex;align-items:center;gap:10px;padding:6px 0 12px}
+  .brand{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .brand h1{font-size:22px;margin:0;letter-spacing:.2px}
+  .brand span{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:2px 8px;border-radius:99px}
+  .grow{flex:1}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;overflow:auto;padding:2px 0 10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:99px;font-size:14px;font-family:var(--font);cursor:pointer}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#1a1206;font-weight:700}
+  .view{display:none}
+  .view.active{display:block}
+  .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-height:20px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#44515d;flex:0 0 auto}
+  .dot.live{background:var(--bad);animation:pulse 1.4s infinite}
+  .dot.ready{background:var(--ok)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,87,79,.55)}70%{box-shadow:0 0 0 12px rgba(224,87,79,0)}100%{box-shadow:0 0 0 0 rgba(224,87,79,0)}}
+  .micRow{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 6px}
+  .mic{width:104px;height:104px;border-radius:50%;border:none;cursor:pointer;font-size:38px;
+       background:linear-gradient(160deg,var(--accent2),var(--accent));color:#1a1206;
+       display:grid;place-items:center;box-shadow:0 10px 30px rgba(240,180,41,.25);transition:transform .12s}
+  .mic:active{transform:scale(.96)}
+  .mic.rec{background:linear-gradient(160deg,#f2726a,#d9453c);color:#fff;box-shadow:0 10px 30px rgba(217,69,60,.35);animation:pulse 1.6s infinite}
+  .mic:disabled{opacity:.45;cursor:not-allowed;animation:none}
+  .timer{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;letter-spacing:1px}
+  .hint{font-size:12.5px;color:var(--muted);text-align:center;max-width:340px;line-height:1.7}
+  .langRow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  select,input[type=text],input[type=search],textarea{
+    font-family:var(--font);background:var(--card2);color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;font-size:15px;width:100%}
+  select{width:auto;padding:8px 10px;font-size:14px}
+  textarea{resize:vertical;line-height:1.9;min-height:170px}
+  #live{min-height:170px;font-size:17px;line-height:1.95}
+  .interim{color:var(--muted);font-style:italic;font-size:15px;line-height:1.9;min-height:24px;padding:0 2px 8px;white-space:pre-wrap}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btns button.act{flex:1 1 44%}
+  input[type=range]{accent-color:var(--accent);height:28px}
+  button.act{background:var(--card2);border:1px solid var(--line);color:var(--text);padding:11px 16px;border-radius:12px;
+    font-size:14.5px;font-family:var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  button.act:hover{border-color:#3a4652}
+  button.act.primary{background:var(--accent);border-color:var(--accent);color:#1a1206;font-weight:700}
+  button.act.ghost{background:transparent}
+  button.act.danger{color:var(--bad)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:12.5px;color:var(--muted)}
+  .chip b{color:var(--text);font-variant-numeric:tabular-nums}
+  .note{font-size:12.5px;color:var(--muted);line-height:1.8}
+  .warn{background:rgba(224,87,79,.09);border:1px solid rgba(224,87,79,.4);color:#ffc9c4;padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.8;margin-bottom:12px}
+  .good{background:rgba(63,178,127,.09);border:1px solid rgba(63,178,127,.35);color:#b9f0d6;padding:11px 13px;border-radius:12px;font-size:13px;line-height:1.8;margin-bottom:12px}
+  h2{font-size:16px;margin:0 0 10px}
+  h3{font-size:13.5px;margin:16px 0 8px;color:var(--muted);font-weight:600}
+  .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .f{flex:1;min-width:0}
+  .row .f b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .f small{color:var(--muted);font-size:12px}
+  .switch{position:relative;width:46px;height:26px;flex:0 0 auto}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .switch span{position:absolute;inset:0;background:#2b3742;border-radius:99px;transition:.18s}
+  .switch span:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#8b9aa8;top:3px;right:3px;transition:.18s}
+  .switch input:checked + span{background:rgba(240,180,41,.3)}
+  .switch input:checked + span:after{background:var(--accent);right:23px}
+  .dictItem{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .dictItem input{padding:8px 10px;font-size:14px}
+  .histItem{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .histItem .f{flex:1;min-width:0;cursor:pointer}
+  .histItem .f b{font-weight:600;font-size:14.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .histItem .f small{color:var(--muted);font-size:12px}
+  .iconbtn{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 10px;cursor:pointer;font-size:13px;font-family:var(--font)}
+  .nav{position:fixed;bottom:0;right:0;left:0;background:rgba(14,18,22,.94);backdrop-filter:blur(8px);
+       border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .nav button{background:transparent;border:none;color:var(--muted);font-family:var(--font);font-size:13px;
+              display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 8px;cursor:pointer;border-radius:10px}
+  .nav button .i{font-size:19px;line-height:1}
+  .btns button.act{justify-content:center}
+  .nav button[aria-selected="true"]{color:var(--accent)}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;padding:18px 0 6px;line-height:1.9}
+  .kbd{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+  @media (min-width:760px){
+    .btns button.act{flex:0 0 auto}
+    body{padding-bottom:24px}
+    .nav{position:sticky;top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--line);background:var(--bg);backdrop-filter:none;justify-content:flex-start;gap:6px;padding:0 0 10px}
+    .nav button{flex-direction:row;font-size:13.5px;gap:7px}
+    .tabs{display:none}
+    .mic{width:88px;height:88px;font-size:32px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>اكتبلي</h1>
+      <span>٧٦ تطبيق تحويل الكلام لكتابة</span>
+    </div>
+    <div class="grow"></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">جاهز</span></div>
+  </header>
+
+  <nav class="nav" role="tablist" aria-label="أقسام التطبيق">
+    <button role="tab" data-view="rec" aria-selected="true">إملاء</button>
+    <button role="tab" data-view="paste" aria-selected="false">لصق نص</button>
+    <button role="tab" data-view="dict" aria-selected="false">القاموس</button>
+    <button role="tab" data-view="hist" aria-selected="false">السجل</button>
+    <button role="tab" data-view="set" aria-selected="false">إعدادات</button>
+  </nav>
+
+  <div id="browserWarn" class="warn" hidden></div>
+
+  <!-- ============ إملاء ============ -->
+  <section class="view active" id="view-rec">
+    <div class="card">
+      <div class="micRow">
+        <button class="mic" id="micBtn" aria-label="ابدأ أو وقّف التسجيل">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="8" y1="22" x2="16" y2="22"></line>
+          </svg>
+        </button>
+        <div class="timer" id="timer">0:00</div>
+        <div class="langRow">
+          <label for="lang">اللهجة</label>
+          <select id="lang">
+            <option value="ar-EG" selected>مصري</option>
+            <option value="ar-SA">سعودي</option>
+            <option value="ar-AE">إماراتي</option>
+            <option value="ar-MA">مغربي</option>
+            <option value="ar-LB">لبناني</option>
+            <option value="ar-IQ">عراقي</option>
+            <option value="ar">فصحى</option>
+            <option value="en-US">إنجليزي</option>
+          </select>
+          <span id="silenceHint" class="note">بيقف لوحده بعد سكتة</span>
+        </div>
+        <div class="hint" id="micHint">اضغط المايك واتكلم عادي. الكلام بيظهر وهو بيتكتب، ولو سكتّ هيقف لوحده ويحفظ.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="interim" id="interim"></div>
+      <textarea id="live" dir="rtl" placeholder="الكلام هيظهر هنا… وتقدر تعدّل بإيدك في أي وقت."></textarea>
+      <div class="btns">
+        <button class="act primary" id="cleanBtn">نضّف النص</button>
+        <button class="act" id="undoBtn" hidden>رجّع اللي قبله</button>
+        <button class="act" id="copyBtn">انسخ</button>
+        <button class="act" id="saveBtn">احفظ</button>
+        <button class="act" id="dlBtn">نزّل</button>
+        <button class="act" id="shareBtn" hidden>شارك</button>
+        <button class="act ghost danger" id="clearBtn">جديد</button>
+      </div>
+      <div class="chips">
+        <span class="chip">كلمات <b id="wCount">0</b></span>
+        <span class="chip">حروف <b id="cCount">0</b></span>
+        <span class="chip">المدة <b id="durChip">0:00</b></span>
+        <span class="chip">سرعة <b id="wpm">0</b> ك/د</span>
+      </div>
+      <div id="cleanMsg" class="note" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>أوامر بتقولها بصوتك</h2>
+      <div class="note">
+        «نقطة» ← . &nbsp;·&nbsp; «فاصلة» ← ، &nbsp;·&nbsp; «علامة استفهام» ← ؟ &nbsp;·&nbsp; «سطر جديد» ← سطر جديد<br>
+        «باراجراف» ← فقرة جديدة &nbsp;·&nbsp; «نقطتين» ← : &nbsp;·&nbsp; «شرطة» ← - &nbsp;·&nbsp; «قوس مفتوح / مقفول»<br>
+        «وقف التسجيل» ← يقفل المايك. وكل أمر بتقدر تشيله من الإعدادات لو مش عايزه.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ لصق نص ============ -->
+  <section class="view" id="view-paste">
+    <div class="card">
+      <h2>عندك نص خام؟ نضّفه هنا</h2>
+      <div class="note" style="margin-bottom:10px">الصق أي تفريغ صوتي (من واتساب، تليجرام، أو أي أداة) وهو هيطلع نضيف: من غير حشو، وبترقيم، وبقاموسك.</div>
+      <textarea id="pasteIn" dir="rtl" placeholder="الصق النص الخام هنا…"></textarea>
+      <div class="btns">
+        <button class="act primary" id="pasteClean">نضّف</button>
+        <button class="act" id="pasteSample">جرّب مثال</button>
+        <button class="act ghost danger" id="pasteClear">مسح</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>الناتج</h2>
+      <textarea id="pasteOut" dir="rtl" placeholder="النص النضيف هيظهر هنا…"></textarea>
+      <div class="btns">
+        <button class="act" id="pasteCopy">انسخ الناتج</button>
+        <button class="act" id="pasteToEditor">حوّله للمحرّر</button>
+      </div>
+      <div id="pasteMsg" class="note" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ============ القاموس ============ -->
+  <section class="view" id="view-dict">
+    <div class="card">
+      <h2>قاموسك</h2>
+      <div class="note" style="margin-bottom:10px">
+        الكلمة اللي المتصفح بيسمعها غلط، اكتبها في «بيسمع» واكتب الصح في «يكتب». شغّلها بالمفتاح، وهي بتتطبق على كل نص.
+      </div>
+      <div id="dictList"></div>
+      <div class="btns">
+        <button class="act primary" id="dictAdd">أضف كلمة</button>
+        <button class="act" id="dictPreset">استرجّع كلماتي الافتراضية</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ السجل ============ -->
+  <section class="view" id="view-hist">
+    <div class="card">
+      <h2>السجل</h2>
+      <input type="search" id="histSearch" placeholder="دوّر في السجل…" style="margin-bottom:10px">
+      <div id="histList"></div>
+      <div class="btns">
+        <button class="act ghost danger" id="histClear">امسح السجل كله</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ إعدادات ============ -->
+  <section class="view" id="view-set">
+    <div class="card">
+      <h2>الوقوف التلقائي</h2>
+      <div class="row">
+        <div class="f"><b>يقف لوحده لما أسكت</b><small id="silenceLabel">بعد ٤ ثواني سكتة</small></div>
+        <label class="switch"><input type="checkbox" id="setAutoStop" checked><span></span></label>
+      </div>
+      <input type="range" id="silenceRange" min="2" max="12" step="1" value="4" style="width:100%;margin-top:10px">
+    </div>
+    <div class="card">
+      <h2>التنضيف</h2>
+      <div class="row"><div class="f"><b>شيل الحشو</b><small>ااا، امم، اه…</small></div>
+        <label class="switch"><input type="checkbox" id="setFillers" checked><span></span></label></div>
+      <div class="row"><div class="f"><b>شيل «يعني» الزيادة</b><small>بس مش لما تقول «يعني إيه»</small></div>
+        <label class="switch"><input type="checkbox" id="setYani" checked><span></span></label></div>
+      <div class="row"><div class="f"><b>أوامر الصوت</b><small>«نقطة»، «فاصلة»، «سطر جديد»…</small></div>
+        <label class="switch"><input type="checkbox" id="setCommands" checked><span></span></label></div>
+      <div class="row"><div class="f"><b>علامات الاستفهام</b><small>يحط «؟» لو الجملة سؤال</small></div>
+        <label class="switch"><input type="checkbox" id="setQuestions" checked><span></span></label></div>
+      <div class="row"><div class="f"><b>الوحدات</b><small>«متر مكعب» ← م³</small></div>
+        <label class="switch"><input type="checkbox" id="setUnits" checked><span></span></label></div>
+      <div class="row"><div class="f"><b>تنسيق القوايم</b><small>«أولاً… ثانياً…» ← نقاط</small></div>
+        <label class="switch"><input type="checkbox" id="setLists"><span></span></label></div>
+    </div>
+    <div class="card">
+      <h2>عن التطبيق</h2>
+      <div class="note">
+        ملف واحد شغال لوحده على جهازك. مفيش حساب، مفيش اشتراك، مفيش مفتاح، ومفيش سيرفر بيحفظ كلامك.<br>
+        التعرّف على الصوت نفسه بيتم من المتصفح: كروم وإيدج بيرفعوا الصوت لخدمة جوجل عشان يحوّلوه نص، وبعد كده كل حاجة على جهازك.<br>
+        <br>
+        على الموبايل: من قائمة كروم ← «إضافة إلى الشاشة الرئيسية» يبقى زي التطبيق.
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">اكتبلي · بند ٧٦ · كل حاجة على جهازك</div>
+</div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('iktebly.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('iktebly.' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- إعدادات ---------- */
+  var settings = Object.assign({
+    lang: 'ar-EG', autoStop: true, silence: 4, fillers: true, yani: true,
+    commands: true, questions: true, units: true, lists: false
+  }, store.get('settings', {}));
+
+  var dictRules = store.get('dict', null) || JSON.parse(JSON.stringify(Engine.PRESET_DICT));
+  var history = store.get('history', []) || [];
+
+  function saveSettings() { store.set('settings', settings); }
+  function saveDict() { store.set('dict', dictRules); }
+  function saveHistory() { store.set('history', history.slice(0, 80)); }
+
+  /* ---------- تبويبات ---------- */
+  var views = ['rec', 'paste', 'dict', 'hist', 'set'];
+  function show(v) {
+    views.forEach(function (k) {
+      $('view-' + k).classList.toggle('active', k === v);
+    });
+    document.querySelectorAll('.nav button').forEach(function (b) {
+      b.setAttribute('aria-selected', b.dataset.view === v ? 'true' : 'false');
+    });
+    if (v === 'hist') renderHistory();
+    if (v === 'dict') renderDict();
+  }
+  document.querySelectorAll('.nav button').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.dataset.view); });
+  });
+
+  /* ---------- حالة ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, running = false, wantRun = false, startedAt = 0, lastResultAt = 0;
+  var committed = '', interimText = '', tickTimer = null, lastErr = '';
+
+  function setStatus(kind, text) {
+    var dot = $('dot');
+    dot.className = 'dot' + (kind === 'live' ? ' live' : kind === 'ready' ? ' ready' : '');
+    $('statusText').textContent = text;
+  }
+
+  function fmtTime(ms) {
+    var s = Math.max(0, Math.round(ms / 1000));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return toAr(m) + ':' + (r < 10 ? '0' : '') + toAr(r);
+  }
+  function toAr(n) { return String(n); }
+
+  function updateStats() {
+    var s = Engine.stats(committed);
+    $('wCount').textContent = toAr(s.words);
+    $('cCount').textContent = toAr(s.chars);
+    var mins = (Date.now() - startedAt) / 60000;
+    var wpm = (running && mins > 0.05) ? Math.round(s.words / mins) : 0;
+    $('wpm').textContent = toAr(wpm);
+    if (!running) $('durChip').textContent = fmtTime(0);
+  }
+
+  function renderLive() {
+    $('live').value = committed;
+    $('interim').textContent = interimText;
+    updateStats();
+  }
+
+  /* ---------- التعرّف ---------- */
+  function startRec() {
+    if (!SR) return;
+    if (running) return;
+    lastErr = '';
+    try {
+      rec = new SR();
+    } catch (e) { setStatus('', 'المتصفح مش قادر يبدأ التعرّف'); return; }
+    rec.lang = settings.lang;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = function () {
+      running = true; wantRun = true;
+      startedAt = startedAt || Date.now();
+      lastResultAt = Date.now();
+      $('micBtn').classList.add('rec');
+      $('micBtn').textContent = '⏹';
+      setStatus('live', 'بيسمع…');
+      if (!tickTimer) tickTimer = setInterval(tick, 500);
+    };
+
+    rec.onresult = function (e) {
+      lastResultAt = Date.now();
+      var interim = '';
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var res = e.results[i];
+        var txt = res[0] ? res[0].transcript : '';
+        if (res.isFinal) {
+          var seg = txt.trim();
+          if (!seg) continue;
+          var stopIt = false;
+          if (settings.commands) {
+            var c = Engine.applyCommands(seg);
+            seg = c.text; stopIt = c.stop;
+          }
+          if (settings.fillers) seg = Engine.removeFillers(seg, settings.yani).text;
+          seg = Engine.collapseDuplicates(seg).text;
+          seg = Engine.normalizeSpace(seg);
+          if (seg) committed = (committed ? committed.replace(/\s+$/, '') + ' ' : '') + seg;
+          if (stopIt) { stopRec('وقفت بأمر منك'); }
+        } else {
+          interim += txt;
+        }
+      }
+      interimText = interim;
+      renderLive();
+    };
+
+    rec.onerror = function (e) {
+      lastErr = e.error || 'unknown';
+      if (lastErr === 'no-speech' || lastErr === 'aborted') return;
+      var msg = {
+        'not-allowed': 'المتصفح رفض الميكروفون. دوس على أيقونة القفل جنب العنوان واسمح بالميك، وبعدين جرّب تاني.',
+        'service-not-allowed': 'خدمة التعرّف ممنوعة في المتصفح ده. جرّب كروم أو إيدج.',
+        'audio-capture': 'مفيش ميكروفون متاح. اتأكد إنه متوصل ومش مستخدم في تطبيق تاني.',
+        'network': 'النت قطع. التعرّف على الكلام محتاج إنترنت.',
+        'language-not-supported': 'اللهجة دي مش مدعومة في المتصفح ده. جرّب «مصري» أو «فصحى».'
+      }[lastErr] || ('حصل خطأ في التعرّف: ' + lastErr);
+      setStatus('', msg);
+      if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed' || lastErr === 'audio-capture' || lastErr === 'language-not-supported') {
+        wantRun = false;
+        stopRec('');
+        $('micHint').textContent = msg;
+      }
+    };
+
+    rec.onend = function () {
+      if (wantRun && running) {
+        // كروم بيقفل الميك لوحده بعد سكتة — نرجّعه
+        setTimeout(function () {
+          if (!wantRun) return;
+          try { rec.start(); } catch (e) { /* already started */ }
+        }, 250);
+      } else {
+        running = false;
+        $('micBtn').classList.remove('rec');
+        $('micBtn').textContent = '🎙️';
+      }
+    };
+
+    try {
+      rec.start();
+    } catch (e) {
+      setStatus('', 'مش قادر أبدأ التسجيل — جرّب تدوس تاني');
+    }
+  }
+
+  function stopRec(note) {
+    wantRun = false;
+    running = false;
+    if (rec) { try { rec.stop(); } catch (e) {} }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    $('micBtn').classList.remove('rec');
+    $('micBtn').textContent = '🎙️';
+    interimText = '';
+    renderLive();
+    setStatus('ready', note || 'وقف');
+    if (note === '') setStatus('', 'جاهز');
+    $('durChip').textContent = fmtTime(Date.now() - startedAt);
+    if (committed.trim()) addHistory(committed.trim());
+    startedAt = 0;
+  }
+
+  function tick() {
+    var elapsed = Date.now() - startedAt;
+    $('timer').textContent = fmtTime(elapsed);
+    $('durChip').textContent = fmtTime(elapsed);
+    updateStats();
+    if (running && settings.autoStop) {
+      var silentFor = Date.now() - lastResultAt;
+      if (silentFor > settings.silence * 1000) {
+        stopRec('سكتّ ' + toAr(settings.silence) + ' ثواني فوقفت لوحده');
+      }
+    }
+  }
+
+  $('micBtn').addEventListener('click', function () {
+    if (running) stopRec('وقفت بإيدك');
+    else { committed = $('live').value; startRec(); }
+  });
+
+  /* ---------- تنظيف ---------- */
+  function cleanOptions() {
+    return {
+      fillers: settings.fillers, yani: settings.yani, commands: settings.commands,
+      questions: settings.questions, units: settings.units, lists: settings.lists,
+      dictRules: dictRules
+    };
+  }
+
+  var lastBeforeClean = '';
+  $('undoBtn').addEventListener('click', function () {
+    if (lastBeforeClean === null) return;
+    committed = lastBeforeClean;
+    renderLive();
+    $('cleanMsg').textContent = 'رجّعت النص زي ما كان قبل التنضيف.';
+  });
+
+  $('cleanBtn').addEventListener('click', function () {
+    var before = $('live').value;
+    lastBeforeClean = before;
+    $('undoBtn').hidden = false;
+    var r = Engine.clean(before, cleanOptions());
+    committed = r.text;
+    renderLive();
+    var parts = [];
+    if (r.stats.fillers) parts.push(toAr(r.stats.fillers) + ' حشو');
+    if (r.stats.dict) parts.push(toAr(r.stats.dict) + ' من القاموس');
+    if (r.stats.dup) parts.push(toAr(r.stats.dup) + ' تكرار');
+    if (r.stats.units) parts.push(toAr(r.stats.units) + ' وحدة');
+    if (r.stats.lists) parts.push(toAr(r.stats.lists) + ' عنصر قايمة');
+    $('cleanMsg').textContent = parts.length
+      ? 'اتظبط: ' + parts.join(' · ') + '. الترقيم اتنظم في ' + toAr(r.stats.punct) + ' موضع.'
+      : 'النص نضيف خلاص — مفيش حاجة اتشالت.';
+  });
+
+  /* ---------- نسخ / تنزيل / حفظ ---------- */
+  function copyText(text, msgEl) {
+    if (!text) { flash(msgEl, 'مفيش نص تنسخه'); return; }
+    var done = function () { flash(msgEl, 'اتنسخ ✔'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done, msgEl); });
+    } else fallbackCopy(text, done, msgEl);
+  }
+  function fallbackCopy(text, done, msgEl) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      done();
+    } catch (e) { flash(msgEl, 'النسخ مش شغال في المتصفح ده — علّم النص وانسخه بإيدك'); }
+  }
+  function flash(el, msg) {
+    if (!el) return;
+    var prev = el.textContent;
+    el.textContent = msg;
+    setTimeout(function () { el.textContent = prev; }, 2200);
+  }
+
+  $('copyBtn').addEventListener('click', function () { copyText($('live').value, $('cleanMsg')); });
+  $('pasteCopy').addEventListener('click', function () { copyText($('pasteOut').value, $('pasteMsg')); });
+
+  $('dlBtn').addEventListener('click', function () {
+    var text = $('live').value.trim();
+    if (!text) { flash($('cleanMsg'), 'مفيش نص تنزّله'); return; }
+    var blob = new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'اكتبلي-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    flash($('cleanMsg'), 'اتنزّل ✔');
+  });
+
+  $('saveBtn').addEventListener('click', function () {
+    var t = $('live').value.trim();
+    if (!t) { flash($('cleanMsg'), 'مفيش نص تحفظه'); return; }
+    addHistory(t);
+    flash($('cleanMsg'), 'اتحفظ في السجل ✔');
+  });
+
+  if (navigator.share) {
+    $('shareBtn').hidden = false;
+    $('shareBtn').addEventListener('click', function () {
+      var t = $('live').value.trim();
+      if (!t) return;
+      navigator.share({ text: t }).catch(function () {});
+    });
+  }
+
+  $('clearBtn').addEventListener('click', function () {
+    if ($('live').value.trim() && !confirm('تحذف النص الحالي؟')) return;
+    committed = ''; interimText = ''; startedAt = 0;
+    $('timer').textContent = '0:00';
+    $('cleanMsg').textContent = '';
+    renderLive();
+  });
+
+  /* ---------- السجل ---------- */
+  function addHistory(text) {
+    var s = Engine.stats(text);
+    history.unshift({ id: Date.now(), ts: new Date().toISOString(), text: text, words: s.words });
+    if (history.length > 80) history.length = 80;
+    saveHistory();
+  }
+
+  function renderHistory() {
+    var q = ($('histSearch').value || '').trim();
+    var list = history.filter(function (h) { return !q || h.text.indexOf(q) !== -1; });
+    var el = $('histList');
+    if (!list.length) { el.innerHTML = '<div class="note">السجل فاضي لسه. أي نص تحفظه أو تسجله بيظهر هنا.</div>'; return; }
+    el.innerHTML = '';
+    list.forEach(function (h) {
+      var d = new Date(h.ts);
+      var row = document.createElement('div');
+      row.className = 'histItem';
+      var f = document.createElement('div');
+      f.className = 'f';
+      var b = document.createElement('b');
+      b.textContent = h.text.slice(0, 90);
+      var sm = document.createElement('small');
+      sm.textContent = d.toLocaleDateString('ar-EG') + ' · ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + ' · ' + toAr(h.words) + ' كلمة';
+      f.appendChild(b); f.appendChild(sm);
+      f.addEventListener('click', function () {
+        committed = h.text; renderLive(); show('rec');
+        $('cleanMsg').textContent = 'فتحت النص من السجل.';
+      });
+      var del = document.createElement('button');
+      del.className = 'iconbtn'; del.textContent = 'حذف';
+      del.addEventListener('click', function () {
+        history = history.filter(function (x) { return x.id !== h.id; });
+        saveHistory(); renderHistory();
+      });
+      row.appendChild(f); row.appendChild(del);
+      el.appendChild(row);
+    });
+  }
+
+  $('histSearch').addEventListener('input', renderHistory);
+  $('histClear').addEventListener('click', function () {
+    if (!history.length) return;
+    if (!confirm('تمسح السجل كله؟')) return;
+    history = []; saveHistory(); renderHistory();
+  });
+
+  /* ---------- القاموس ---------- */
+  function renderDict() {
+    var el = $('dictList');
+    el.innerHTML = '';
+    dictRules.forEach(function (r, i) {
+      var row = document.createElement('div');
+      row.className = 'dictItem';
+
+      var from = document.createElement('input');
+      from.type = 'text'; from.value = r.from; from.placeholder = 'بيسمع';
+      from.addEventListener('input', function () { r.from = from.value; saveDict(); });
+
+      var to = document.createElement('input');
+      to.type = 'text'; to.value = r.to; to.placeholder = 'يكتب';
+      to.addEventListener('input', function () { r.to = to.value; saveDict(); });
+
+      var sw = document.createElement('label');
+      sw.className = 'switch';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = r.on !== false;
+      cb.addEventListener('change', function () { r.on = cb.checked; saveDict(); });
+      var sp = document.createElement('span');
+      sw.appendChild(cb); sw.appendChild(sp);
+
+      var del = document.createElement('button');
+      del.className = 'iconbtn'; del.textContent = 'حذف';
+      del.addEventListener('click', function () {
+        dictRules.splice(i, 1); saveDict(); renderDict();
+      });
+
+      row.appendChild(from); row.appendChild(to); row.appendChild(sw); row.appendChild(del);
+      el.appendChild(row);
+    });
+    if (!dictRules.length) el.innerHTML = '<div class="note">مفيش كلمات. دوس «أضف كلمة».</div>';
+  }
+
+  $('dictAdd').addEventListener('click', function () {
+    dictRules.push({ from: '', to: '', on: true });
+    saveDict(); renderDict();
+  });
+  $('dictPreset').addEventListener('click', function () {
+    if (!confirm('يرجّع الكلمات الافتراضية ويمسح اللي ضفته؟')) return;
+    dictRules = JSON.parse(JSON.stringify(Engine.PRESET_DICT));
+    saveDict(); renderDict();
+  });
+
+  /* ---------- لصق نص ---------- */
+  $('pasteClean').addEventListener('click', function () {
+    var src = $('pasteIn').value;
+    if (!src.trim()) { flash($('pasteMsg'), 'الصق نص الأول'); return; }
+    var r = Engine.clean(src, cleanOptions());
+    $('pasteOut').value = r.text;
+    var s = Engine.stats(r.text);
+    $('pasteMsg').textContent = 'الناتج: ' + toAr(s.words) + ' كلمة · اتشال ' +
+      toAr(r.stats.fillers + r.stats.dup) + ' حشو/تكرار · قاموس ' + toAr(r.stats.dict) + ' · ترقيم ' + toAr(r.stats.punct) + '.';
+  });
+  $('pasteSample').addEventListener('click', function () {
+    $('pasteIn').value = 'يعني انا عايز اقولك ان ااا المستخلص بتاع شهر نوفمبر يعني فيه فرق في الكميات فاصلة عايزك تراجع البند رقم تلاتة نقطة وبعدين الكمية كانت خمسين متر مكعب مش اربعين علامة استفهام';
+    $('pasteClean').click();
+  });
+  $('pasteClear').addEventListener('click', function () { $('pasteIn').value = ''; $('pasteOut').value = ''; $('pasteMsg').textContent = ''; });
+  $('pasteToEditor').addEventListener('click', function () {
+    if (!$('pasteOut').value.trim()) { flash($('pasteMsg'), 'مفيش ناتج'); return; }
+    committed = $('pasteOut').value;
+    renderLive(); show('rec');
+    $('cleanMsg').textContent = 'الناتج اتحوّل للمحرّر.';
+  });
+
+  /* ---------- الإعدادات ---------- */
+  function bindToggle(id, key) {
+    var el = $(id);
+    el.checked = !!settings[key];
+    el.addEventListener('change', function () { settings[key] = el.checked; saveSettings(); });
+  }
+  bindToggle('setAutoStop', 'autoStop');
+  bindToggle('setFillers', 'fillers');
+  bindToggle('setYani', 'yani');
+  bindToggle('setCommands', 'commands');
+  bindToggle('setQuestions', 'questions');
+  bindToggle('setUnits', 'units');
+  bindToggle('setLists', 'lists');
+
+  var sr = $('silenceRange');
+  sr.value = settings.silence;
+  function silenceLabel() {
+    $('silenceLabel').textContent = 'بعد ' + toAr(settings.silence) + ' ثواني سكتة';
+    $('silenceHint').textContent = 'بيقف لوحده بعد ' + toAr(settings.silence) + ' ثواني سكتة';
+  }
+  silenceLabel();
+  sr.addEventListener('input', function () { settings.silence = +sr.value; saveSettings(); silenceLabel(); });
+
+  var langSel = $('lang');
+  langSel.value = settings.lang;
+  langSel.addEventListener('change', function () {
+    settings.lang = langSel.value; saveSettings();
+    if (running) { stopRec('غيّرت اللهجة'); }
+  });
+
+  /* ---------- دعم المتصفح ---------- */
+  function checkSupport() {
+    var w = $('browserWarn');
+    if (!SR) {
+      w.hidden = false;
+      w.textContent = 'المتصفح ده مش بيدعم التعرّف على الكلام. افتح الملف في كروم أو إيدج (على أندرويد أو الكمبيوتر). قسم «لصق نص» شغال عادي هنا.';
+      $('micBtn').disabled = true;
+      setStatus('', 'المتصفح مش مدعوم');
+      return;
+    }
+    if (!window.isSecureContext && location.protocol !== 'file:') {
+      w.hidden = false;
+      w.textContent = 'لازم تفتح الصفحة على https أو كملف على جهازك عشان الميك يشتغل.';
+    }
+  }
+
+  window.addEventListener('beforeunload', function () {
+    if (committed.trim()) addHistory(committed.trim());
+  });
+
+  // مسودة تلقائية: مفيش كلام بيضيع لو الصفحة اتقفلت
+  var draft = store.get('draft', '');
+  if (draft) { committed = draft; }
+  $('live').addEventListener('input', function () {
+    committed = $('live').value;
+    store.set('draft', committed);
+    updateStats();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.code === 'Space') {
+      e.preventDefault();
+      $('micBtn').click();
+    }
+  });
+
+  renderLive();
+  checkSupport();
+  renderDict();
+  setStatus(SR ? 'ready' : '', SR ? 'جاهز' : 'المتصفح مش مدعوم');
+})();
+</script>
+</body>
+</html>
