@@ -16,6 +16,7 @@ const tpl = fs.readFileSync('src/app.template.html', 'utf8');
 if (engine.includes('</script')) throw new Error('engine contains </script>');
 
 fs.mkdirSync(path.join(OUT, 'icons'), { recursive: true });
+for (const f of ['policy.js', 'policy.css']) fs.copyFileSync(f, path.join(OUT, f));
 fs.writeFileSync(path.join(OUT, 'index.html'), tpl.replace('/*__ENGINE__*/', engine), 'utf8');
 
 for (const [dest, src] of Object.entries(ICON_FILES)) {
